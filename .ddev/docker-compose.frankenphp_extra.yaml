@@ -1,0 +1,17 @@
+# Enables the Mercure hub built into FrankenPHP at /.well-known/mercure.
+#
+# - Subscribing is anonymous: channel ids are short and guessable on purpose
+#   (that's the pairing mechanism), so a subscriber JWT would protect nothing.
+# - No publisher is configured, so nobody can publish over HTTP. The app
+#   publishes in-process via FrankenPHP's mercure_publish() instead (Symfony's
+#   FrankenPhpHub, picked when MERCURE_URL is empty).
+# - The "local" transport keeps no history, same as the Redis pub/sub it replaces.
+services:
+  web:
+    environment:
+      CADDY_SERVER_EXTRA_DIRECTIVES: |
+        mercure {
+          name lux-tx
+          anonymous
+          transport local
+        }

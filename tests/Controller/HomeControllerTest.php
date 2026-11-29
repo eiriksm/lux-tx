@@ -3,13 +3,14 @@
 namespace App\Tests\Controller;
 
 use App\Controller\HomeController;
+use App\Tests\Support\RecordingHub;
 use PHPUnit\Framework\TestCase;
 
 class HomeControllerTest extends TestCase
 {
     public function testRendersSuccessfully(): void
     {
-        $controller = new HomeController('abc1234', 'v1');
+        $controller = new HomeController('abc1234', 'v1', new RecordingHub());
         $response = $controller->index();
 
         $this->assertSame(200, $response->getStatusCode());
@@ -18,7 +19,7 @@ class HomeControllerTest extends TestCase
 
     public function testEscapesDeployHashForHtml(): void
     {
-        $controller = new HomeController('<script>alert(1)</script>', 'v1');
+        $controller = new HomeController('<script>alert(1)</script>', 'v1', new RecordingHub());
         $content = $controller->index()->getContent();
 
         $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $content);
@@ -27,7 +28,7 @@ class HomeControllerTest extends TestCase
 
     public function testUrlEncodesAssetVersionForBothStylesheetAndScript(): void
     {
-        $controller = new HomeController('deadbeef', 'a b/c');
+        $controller = new HomeController('deadbeef', 'a b/c', new RecordingHub());
         $content = $controller->index()->getContent();
 
         $this->assertStringContainsString('href="/assets/app.css?v=a%20b%2Fc"', $content);
@@ -36,7 +37,7 @@ class HomeControllerTest extends TestCase
 
     public function testPlainDeployHashIsRenderedInFooter(): void
     {
-        $controller = new HomeController('deadbeef', 'v1');
+        $controller = new HomeController('deadbeef', 'v1', new RecordingHub());
         $content = $controller->index()->getContent();
 
         $this->assertStringContainsString('<footer class="text-center font-mono text-xs tracking-[0.15em] opacity-30 select-all">deadbeef</footer>', $content);

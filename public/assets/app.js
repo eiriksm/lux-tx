@@ -408,7 +408,10 @@ window.addEventListener("keydown", (e) => {
   hideFlash();
   renderListenState();
 
-  const es = new EventSource(`/api/transmit?id=${currentId}`);
+  // Subscribe straight to the Mercure hub; the topic mirrors TransmitController::topic().
+  const hub = new URL(document.body.dataset.mercureHub, window.location.href);
+  hub.searchParams.append("match", `transmit/${currentId}`);
+  const es = new EventSource(hub);
   es.onmessage = (event) => {
     const { text, callbackUrl } = JSON.parse(event.data);
     transmit(text, callbackUrl);

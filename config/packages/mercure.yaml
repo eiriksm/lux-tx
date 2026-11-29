@@ -1,0 +1,6 @@
+mercure:
+    hubs:
+        default:
+            # No "url": publish in-process through FrankenPHP's built-in hub
+            # (mercure_publish()), so no publisher JWT is needed.
+            public_url: '%env(MERCURE_PUBLIC_URL)%'

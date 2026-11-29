@@ -15,21 +15,31 @@ class RoutingTest extends WebTestCase
         $this->assertStringContainsString('<title>lux-tx</title>', $client->getResponse()->getContent());
     }
 
-    public function testSubscribeWithoutIdReturns400(): void
+    public function testHomePagePointsBrowsersAtTheMercureHub(): void
     {
         $client = static::createClient();
-        $client->request('GET', '/api/transmit');
+        $client->request('GET', '/');
 
-        $this->assertResponseStatusCodeSame(400);
-        $this->assertSame(['error' => 'missing id'], json_decode($client->getResponse()->getContent(), true));
+        $this->assertStringContainsString('data-mercure-hub="/.well-known/mercure"', $client->getResponse()->getContent());
     }
 
-    // The valid-id subscribe path is intentionally not exercised through the
-    // HTTP test client: KernelBrowser's filterResponse() calls
-    // StreamedResponse::sendContent() to capture the body, which here would
-    // run the SSE loop's blocking Redis SUBSCRIBE for real. That headers/
-    // validation behavior is covered directly on the controller instead, see
-    // TransmitControllerTest::testSubscribeAcceptsValidIdAndSetsEventStreamHeaders.
+    public function testSubscribingIsLeftToTheMercureHub(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/api/transmit?id=abc123');
+
+        $this->assertResponseStatusCodeSame(405);
+    }
+
+    public function testPublishGoesToTheHub(): void
+    {
+        $client = static::createClient();
+        $client->request('POST', '/api/transmit?id=abc123', [], [], [], json_encode(['text' => 'hello']));
+
+        $this->assertResponseIsSuccessful();
+        $hub = static::getContainer()->get('mercure.hub.default');
+        $this->assertSame(['transmit/abc123'], $hub->updates[0]->getTopics());
+    }
 
     public function testPublishWithoutIdReturns400(): void
     {

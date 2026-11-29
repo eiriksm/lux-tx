@@ -7,16 +7,13 @@ use Playwright\Symfony\Test\PlaywrightTestCase;
 /**
  * Real-browser coverage for the composer page's JS: channel-id handling, the
  * Listen button's error path, and the send/timestamp actions going through
- * the real kernel (and, for publish, real Redis).
+ * the real kernel.
  *
  * The page's own EventSource is stubbed via addInitScript() before every
- * navigation: playwright-symfony bridges browser requests to the kernel by
- * buffering the full response body (see ResponseConverter::prepareFulfillOptions()),
- * which for the SSE subscribe endpoint means driving TransmitController's
- * `while (!connection_aborted())` loop to completion — connection_aborted()
- * never becomes true here, so the real endpoint would hang the test forever.
- * Stubbing EventSource avoids that request entirely, and still lets tests
- * drive the real decode/flash pipeline by firing a synthetic onmessage.
+ * navigation: the Mercure hub lives in FrankenPHP, not in the kernel that
+ * playwright-symfony bridges requests to, so there is nothing to connect to.
+ * The stub records the subscribe URL and lets tests drive the real
+ * decode/flash pipeline by firing a synthetic onmessage.
  */
 class TransmitFlowTest extends PlaywrightTestCase
 {
@@ -143,6 +140,19 @@ class TransmitFlowTest extends PlaywrightTestCase
         $this->assertSame('false', $this->getPage()->locator('#modeBtn')->getAttribute('aria-pressed'));
     }
 
+    public function testSubscribesToTheChannelTopicOnTheMercureHub(): void
+    {
+        $this->getPage()->addInitScript(self::STUB_EVENT_SOURCE);
+        $this->visit('/?id=fixedid');
+
+        $url = $this->getPage()->evaluate('() => String(window.__esInstances[window.__esInstances.length - 1].url)');
+
+        $this->assertIsString($url);
+        $parts = parse_url($url);
+        $this->assertSame('/.well-known/mercure', $parts['path']);
+        $this->assertSame('match=transmit%2Ffixedid', $parts['query']);
+    }
+
     public function testReceivingAMessageFlashesAndRestoresTheOverlay(): void
     {
         $this->getPage()->addInitScript(self::STUB_EVENT_SOURCE);
@@ -225,7 +235,7 @@ class TransmitFlowTest extends PlaywrightTestCase
     }
 
     /**
-     * Pushes $text through the page's SSE handler and fast-forwards the fake
+     * Pushes $text through the page's Mercure message handler and fast-forwards the fake
      * clock past the whole transmission.
      *
      * @return array{string, string} the log's header line and frame bits
