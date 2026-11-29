@@ -7,11 +7,11 @@
         "php": ">=8.2",
         "ext-ctype": "*",
         "ext-iconv": "*",
-        "ext-redis": "*",
         "symfony/console": "^7.4.24",
         "symfony/dotenv": "^7.3.0",
         "symfony/flex": "^2.12",
         "symfony/framework-bundle": "^7.4.24",
+        "symfony/mercure-bundle": "^0.7.0",
         "symfony/runtime": "^7.4.24",
         "symfony/yaml": "^7.4.24"
     },

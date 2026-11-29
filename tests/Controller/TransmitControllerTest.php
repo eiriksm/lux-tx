@@ -3,65 +3,23 @@
 namespace App\Tests\Controller;
 
 use App\Controller\TransmitController;
+use App\Tests\Support\RecordingHub;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TransmitControllerTest extends TestCase
 {
+    private RecordingHub $hub;
+
+    protected function setUp(): void
+    {
+        $this->hub = new RecordingHub();
+    }
+
     private function controller(): TransmitController
     {
-        // Redis is never actually contacted by the paths under test here:
-        // subscribe() only opens a connection inside the StreamedResponse
-        // callback (which runs on send(), not on controller invocation),
-        // and every publish() case below is rejected by validation first.
-        return new TransmitController('127.0.0.1', 6379);
-    }
-
-    public function testSubscribeRejectsMissingId(): void
-    {
-        $response = $this->controller()->subscribe(Request::create('/api/transmit'));
-
-        $this->assertSame(400, $response->getStatusCode());
-        $this->assertSame(['error' => 'missing id'], json_decode($response->getContent(), true));
-    }
-
-    public function testSubscribeRejectsEmptyId(): void
-    {
-        $response = $this->controller()->subscribe(Request::create('/api/transmit?id='));
-
-        $this->assertSame(400, $response->getStatusCode());
-        $this->assertSame(['error' => 'missing id'], json_decode($response->getContent(), true));
-    }
-
-    #[DataProvider('invalidIdProvider')]
-    public function testSubscribeRejectsInvalidId(string $id): void
-    {
-        $response = $this->controller()->subscribe(Request::create('/api/transmit?id=' . urlencode($id)));
-
-        $this->assertSame(400, $response->getStatusCode());
-        $this->assertSame(['error' => 'invalid id'], json_decode($response->getContent(), true));
-    }
-
-    public function testSubscribeAcceptsValidIdAndSetsEventStreamHeaders(): void
-    {
-        $response = $this->controller()->subscribe(Request::create('/api/transmit?id=abc123'));
-
-        $this->assertInstanceOf(StreamedResponse::class, $response);
-        $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame('text/event-stream', $response->headers->get('Content-Type'));
-        $this->assertStringContainsString('no-cache', $response->headers->get('Cache-Control'));
-        $this->assertSame('keep-alive', $response->headers->get('Connection'));
-        $this->assertSame('no', $response->headers->get('X-Accel-Buffering'));
-    }
-
-    public function testSubscribeAcceptsIdAtMaxLength(): void
-    {
-        $id = str_repeat('a', 64);
-        $response = $this->controller()->subscribe(Request::create('/api/transmit?id=' . $id));
-
-        $this->assertSame(200, $response->getStatusCode());
+        return new TransmitController($this->hub);
     }
 
     public function testPublishRejectsMissingId(): void
@@ -117,6 +75,40 @@ class TransmitControllerTest extends TestCase
 
         $this->assertSame(400, $response->getStatusCode());
         $this->assertSame(['error' => 'invalid text'], json_decode($response->getContent(), true));
+    }
+
+    public function testPublishSendsPayloadToTheChannelTopic(): void
+    {
+        $request = Request::create('/api/transmit?id=abc123', 'POST', [], [], [], [], json_encode(['text' => 'hello world']));
+
+        $response = $this->controller()->publish($request);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['ok' => true, 'id' => 'abc123', 'text' => 'hello world'], json_decode($response->getContent(), true));
+        $this->assertCount(1, $this->hub->updates);
+        $this->assertSame(['transmit/abc123'], $this->hub->updates[0]->getTopics());
+        $this->assertSame(['text' => 'hello world'], json_decode($this->hub->updates[0]->getData(), true));
+        $this->assertFalse($this->hub->updates[0]->isPrivate());
+    }
+
+    public function testPublishIncludesCallbackUrlInPayloadOnly(): void
+    {
+        $request = Request::create('/api/transmit?id=abc123', 'POST', [], [], [], [], json_encode(['text' => 'hi', 'callbackUrl' => 'https://example.com/cb']));
+
+        $response = $this->controller()->publish($request);
+
+        $this->assertSame(['ok' => true, 'id' => 'abc123', 'text' => 'hi'], json_decode($response->getContent(), true));
+        $this->assertSame(
+            ['text' => 'hi', 'callbackUrl' => 'https://example.com/cb'],
+            json_decode($this->hub->updates[0]->getData(), true),
+        );
+    }
+
+    public function testRejectedPublishPublishesNothing(): void
+    {
+        $this->controller()->publish(Request::create('/api/transmit?id=abc!', 'POST', [], [], [], [], json_encode(['text' => 'hi'])));
+
+        $this->assertSame([], $this->hub->updates);
     }
 
     public static function invalidIdProvider(): array
