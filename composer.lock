@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e8e5125ebdfcd5f32d638c953c84396a",
+    "content-hash": "af1ad13835f6cce8ab2e1a41324beeda",
     "packages": [
         {
             "name": "lcobucci/jwt",
@@ -4011,16 +4011,16 @@
         },
         {
             "name": "playwright-php/playwright",
-            "version": "v1.6.0",
+            "version": "v1.7.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/playwright-php/playwright.git",
-                "reference": "9b98992d064a1b549c029acf2f66576e321adb91"
+                "reference": "b66d47765aac06e4f26be613847464364cfb5650"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/playwright-php/playwright/zipball/9b98992d064a1b549c029acf2f66576e321adb91",
-                "reference": "9b98992d064a1b549c029acf2f66576e321adb91",
+                "url": "https://api.github.com/repos/playwright-php/playwright/zipball/b66d47765aac06e4f26be613847464364cfb5650",
+                "reference": "b66d47765aac06e4f26be613847464364cfb5650",
                 "shasum": ""
             },
             "require": {
@@ -4087,7 +4087,7 @@
             ],
             "support": {
                 "issues": "https://github.com/playwright-php/playwright/issues",
-                "source": "https://github.com/playwright-php/playwright/tree/v1.6.0"
+                "source": "https://github.com/playwright-php/playwright/tree/v1.7.0"
             },
             "funding": [
                 {
@@ -4095,8 +4095,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-07T23:05:13+00:00",
-            "published-time": "2026-11-07T23:07:15+00:00"
+            "time": "2026-12-18T17:23:29+00:00",
+            "published-time": "2026-12-18T17:46:12+00:00"
         },
         {
             "name": "playwright-php/playwright-symfony",
